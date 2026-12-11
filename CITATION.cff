@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite it as below."
+title: "An Energy-Weighted Certificate for Combinatorial Equilibrium Loss (Lean 4)"
+authors:
+  - family-names: "Куланов"
+    given-names: "Владимир"
+repository-code: "https://github.com/flakeman/equilibrium-defect-energy-certificate"
+license: "Apache-2.0"

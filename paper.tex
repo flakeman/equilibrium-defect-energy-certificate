@@ -1,0 +1,162 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\title{Equilibrium Defect Energy Certificate}
+\author{Vladimir Kulanov}
+\date{}
+
+\newtheorem{theorem}{Theorem}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize an elementary certificate-transfer principle over the natural
+numbers. If a quantity $O$ is bounded by a reference value $E$ plus a
+nonnegative multiple $k$ of a defect $d$, and $d$ is bounded by an energy
+budget $\varepsilon$, then $O$ is bounded by $E+k\varepsilon$. The Lean 4
+proof uses transitivity and monotonicity of addition and multiplication.
+The word ``equilibrium'' motivates the intended use of the certificate; the
+formal theorem itself requires no definition of an equilibrium or of energy.
+\end{abstract}
+
+\section{Introduction \& Motivation}
+
+In applications, a certificate may bound a quantity of interest by a
+reference value and a penalty for a measured defect. A separate estimate may
+bound that defect by an available budget. Combining the two estimates gives a
+bound stated entirely in terms of the budget. Such decompositions are common
+in optimization-oriented reasoning; the interpretation of any particular
+reference value or penalty depends on the application
+\cite{boyd2004convex}.
+
+Here, ``equilibrium defect'' is a name for a possible interpretation of the
+parameter $d$, not an additional mathematical assumption. In particular, the
+result does not assert the existence of an equilibrium, derive a defect
+estimate, or establish that a proposed quantity is an energy. Its contribution
+is the formally checked step that transfers one supplied bound through
+another.
+
+\section{Mathematical Model \& Definitions}
+
+Let $O,E,k,d,\varepsilon\in\mathbb{N}$. The intended roles of these
+parameters are as follows: $O$ is the quantity to bound, $E$ is a reference
+value, $k$ is a penalty coefficient, $d$ is a defect, and $\varepsilon$ is an
+upper bound on that defect. These roles impose no structure beyond membership
+in $\mathbb{N}$.
+
+A \emph{certificate} is the assumed inequality
+$$
+O\leq E+kd.
+$$
+An \emph{energy bound}, in the terminology of this paper, is the separate
+assumption
+$$
+d\leq\varepsilon.
+$$
+Because $k\in\mathbb{N}$, multiplication by $k$ is monotone. The adjective
+``energy'' labels the bound; no energy functional is defined by the Lean
+statement.
+
+\section{Main Theorem \& Proof Sketch}
+
+\begin{theorem}[Equilibrium defect energy certificate]
+For all $O,E,k,d,\varepsilon\in\mathbb{N}$, if
+$$
+O\leq E+kd
+\qquad\text{and}\qquad
+d\leq\varepsilon,
+$$
+then
+$$
+O\leq E+k\varepsilon.
+$$
+\end{theorem}
+
+\begin{proof}
+Since $k\geq 0$ and $d\leq\varepsilon$, monotonicity of multiplication gives
+$kd\leq k\varepsilon$. Adding $E$ to both sides yields
+$E+kd\leq E+k\varepsilon$. Transitivity with the certificate
+$O\leq E+kd$ proves the claim.
+\end{proof}
+
+The argument depends on the order and arithmetic of natural numbers. It does
+not require an estimate relating $O$ to an independently defined equilibrium
+value.
+
+\section{Formalization Architecture in Lean 4}
+
+The complete source of \texttt{Proof.lean} is:
+
+\begin{verbatim}
+import Lean
+
+theorem equilibrium_defect_energy_certificate
+    (O E k d ε : Nat)
+    (certificate : O ≤ E + k * d)
+    (energy_bound : d ≤ ε) :
+    O ≤ E + k * ε := by
+  exact Nat.le_trans certificate
+    (Nat.add_le_add (Nat.le_refl E)
+      (Nat.mul_le_mul (Nat.le_refl k) energy_bound))
+\end{verbatim}
+
+The arguments \texttt{certificate} and \texttt{energy\_bound} are proofs of
+the two assumptions, rather than procedures for constructing those
+assumptions. In the final expression, \texttt{Nat.mul\_le\_mul} combines
+reflexivity of $k\leq k$ with $d\leq\varepsilon$ to prove
+$kd\leq k\varepsilon$. Then \texttt{Nat.add\_le\_add} combines reflexivity
+of $E\leq E$ with that product inequality. Finally, \texttt{Nat.le\_trans}
+composes the result with the certificate. Lean 4 checks the resulting proof
+term against the stated proposition \cite{demoura2021lean4}.
+
+\section{Examples \& Limitations}
+
+For $O=16$, $E=10$, $k=2$, $d=3$, and $\varepsilon=4$, the premises hold:
+$$
+16\leq 10+2\cdot 3=16,
+\qquad
+3\leq 4.
+$$
+The conclusion is $16\leq 10+2\cdot 4=18$. If $k=0$, the conclusion reduces
+to $O\leq E$, exactly as the certificate does.
+
+The theorem does not establish that either premise holds in a given
+application. Its variables are natural numbers, so it does not directly cover
+real-valued defects or signed coefficients. It also makes no strict-improvement
+claim: replacing $d$ by a possibly larger $\varepsilon$ can weaken the
+numerical bound. To apply the result to a concrete equilibrium model, one
+must separately define that model and prove its certificate and defect bound.
+
+\section{Verification \& Reproducibility}
+
+Place the displayed Lean source in \texttt{Proof.lean} in a Lean 4 project
+whose environment provides \texttt{import Lean}, and run
+\begin{verbatim}
+lake build
+\end{verbatim}
+from the project root, with \texttt{Proof} included among the modules built
+by the project. The displayed proof contains zero occurrences of
+\texttt{sorry} and uses no additional imports. A successful build checks
+this theorem; this manuscript does not claim that a build was executed while
+preparing the text.
+
+\begin{thebibliography}{9}
+
+\bibitem{demoura2021lean4}
+Leonardo de Moura and Sebastian Ullrich.
+\newblock The Lean 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction---CADE 28}, Lecture Notes in Computer
+Science, vol.~12699, pp.~625--635. Springer, 2021.
+
+\bibitem{boyd2004convex}
+Stephen Boyd and Lieven Vandenberghe.
+\newblock \emph{Convex Optimization}.
+\newblock Cambridge University Press, 2004.
+
+\end{thebibliography}
+
+\end{document}
